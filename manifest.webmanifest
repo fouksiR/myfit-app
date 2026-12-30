@@ -28,6 +28,19 @@
   ],
   "shortcuts": [
     {
+      "name": "SOS",
+      "short_name": "SOS",
+      "description": "Straight to help on a bad day",
+      "url": "./#sos",
+      "icons": [
+        {
+          "src": "sos-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Quick check-in",
       "short_name": "Check-in",
       "description": "Straight to today's 10-second check-in",

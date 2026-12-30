@@ -1,6 +1,6 @@
 /* my fit service worker: the app shell for offline opening, and the daily
    reminder (Firebase Cloud Messaging) when it arrives while the app is closed. */
-const CACHE = "myfit-shell-v99";
+const CACHE = "myfit-shell-v100";
 self.addEventListener("install", () => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
@@ -31,15 +31,19 @@ try {
   });
   const messaging = firebase.messaging();
   messaging.onBackgroundMessage((payload) => {
-    const n = (payload && payload.notification) || {};
-    self.registration.showNotification(n.title || "my fit", { body: n.body || "How is it right now? A squeeze takes ten seconds.", icon: "./icon-192.png", badge: "./icon-192.png", tag: "myfit-daily", data: { url: "./#checkin" } });
+    const n = (payload && payload.notification) || {}, d = (payload && payload.data) || {};
+    /* the same tag as the one the browser may already have put up, so there is only ever one */
+    return self.registration.showNotification(n.title || "my fit", { body: n.body || "How is it right now? A squeeze takes ten seconds.", icon: "./icon-192.png", badge: "./icon-192.png", tag: d.tag || "myfit-daily", data: { go: GO.includes(d.go) ? d.go : "checkin" } });
   });
 } catch (e) { /* offline at install: reminders register on the next open */ }
+/* the only screens a tap may open */
+const GO = ["checkin", "card", "review", "refill", "home"];
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  const go = (e.notification.data && e.notification.data.go) || "checkin";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
-    /* the daily nudge lands straight on today's check-in */
-    for (const c of cs) if ("focus" in c) { if ("navigate" in c) c.navigate("./#checkin").catch(() => {}); return c.focus(); }
-    return self.clients.openWindow("./#checkin");
+    /* already open: tell the page where to go; otherwise open my fit there */
+    for (const c of cs) if ("focus" in c && c.url.startsWith(self.registration.scope)) { c.postMessage({ myfit: go }); return c.focus(); }
+    return self.clients.openWindow(go === "home" ? "./" : `./#${go}`);
   }));
 });

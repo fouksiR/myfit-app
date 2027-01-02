@@ -1,6 +1,6 @@
 /* my fit service worker: the app shell for offline opening, and the daily
    reminder (Firebase Cloud Messaging) when it arrives while the app is closed. */
-const CACHE = "myfit-shell-v109";
+const CACHE = "myfit-shell-v110";
 self.addEventListener("install", () => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
@@ -37,7 +37,7 @@ try {
   });
 } catch (e) { /* offline at install: reminders register on the next open */ }
 /* the only screens a tap may open */
-const GO = ["checkin", "card", "review", "refill", "home"];
+const GO = ["checkin", "card", "summary", "review", "refill", "home"];
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const go = (e.notification.data && e.notification.data.go) || "checkin";
